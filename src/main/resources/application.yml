@@ -1,0 +1,46 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: notification-service
+  kafka:
+    bootstrap-servers: localhost:9094
+    consumer:
+      # Consumer group ID — bu servisin Kafka'daki kimliği.
+      # Aynı group.id ile birden fazla instance açarsan partition'lar paylaşılır (work queue).
+      # Farklı group.id'ler bağımsız offset tutar (fanout). Bizim user-service ile address-service'in
+      # farklı group.id'leri olduğu için ikisi de aynı mesajı görüyor.
+      group-id: notification-service
+      # earliest: yeni group ilk açıldığında topic'in EN BAŞINDAN okumaya başla.
+      # latest: sadece bağlandıktan sonra gelen mesajları gör (default).
+      # Dev'de earliest pratik; prod'da iş ihtiyacına göre.
+      auto-offset-reset: earliest
+      # Manuel ack istiyoruz → Kafka kendi başına offset commit etmesin.
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        # JsonDeserializer güvenlik için sadece "trusted" paketlerden deserialize eder.
+        # Producer'ın class header'ını taşımıyor olabilir veya farklı paket adı yollayabilir;
+        # bu yüzden hem trusted packages açıyoruz hem de TYPE_MAPPINGS ile mapping veriyoruz.
+        spring.json.trusted.packages: "com.berat.*,*"
+        # Producer "com.berat.userservice.event.UserCreatedEvent" tipi gönderiyor;
+        # bizim local class'ımız "com.berat.notificationservice.event.UserCreatedEvent".
+        # type.mapping olmadan ClassNotFoundException alırız. Aşağıdaki satır:
+        # "header'da bu tipi görürsen benim local class'ıma map et" diyor.
+        spring.json.type.mapping: "com.berat.userservice.event.UserCreatedEvent:com.berat.notificationservice.event.UserCreatedEvent"
+    listener:
+      # MANUAL_IMMEDIATE: listener acknowledgment.acknowledge() çağırır çağırmaz commit gider.
+      # MANUAL: batch sonunda commit. IMMEDIATE daha güvenli (her mesaj kendi başına).
+      ack-mode: MANUAL_IMMEDIATE
+
+app:
+  kafka:
+    topics:
+      user-created: user_service.user_created.0
+
+logging:
+  level:
+    org.apache.kafka: WARN
+    com.berat: INFO
