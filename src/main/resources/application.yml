@@ -6,6 +6,13 @@ spring:
     name: notification-service
   kafka:
     bootstrap-servers: localhost:9094
+    # DLT'ye publish edebilmek için minimal producer config.
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
     consumer:
       # Consumer group ID — bu servisin Kafka'daki kimliği.
       # Aynı group.id ile birden fazla instance açarsan partition'lar paylaşılır (work queue).

@@ -35,6 +35,11 @@ public class UserCreatedListener {
 
             // Burada gerçek bir mail gönderme servisi çağrılır (SES, Sendgrid, vs).
             // Şimdilik sadece simülasyon — Kafka mekaniğine odaklanıyoruz.
+            // DLQ simülasyonu: email "fail" içeriyorsa hata at → 3 retry → DLT.
+            if (event.email() != null && event.email().contains("fail")) {
+                throw new RuntimeException("simulated downstream failure");
+            }
+
             sendWelcomeEmail(event);
 
             // Mesajı başarıyla işledik → offset'i commit et.
